@@ -1,11 +1,3 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-
-"""Punto de entrada principal del simulador de sistema operativo para servidor de videojuegos.
-
-Este módulo inicializa los componentes del backend y frontend, y arranca la simulación.
-"""
-
 import tkinter as tk
 from tkinter import ttk
 from frontend.gui import GUI

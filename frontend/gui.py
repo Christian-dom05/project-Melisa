@@ -1,19 +1,10 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-
-"""Módulo principal de la interfaz gráfica del simulador.
-
-Implementa la ventana principal y coordina todos los componentes visuales
-para mostrar el estado del sistema operativo en tiempo real.
-"""
-
 import tkinter as tk
 from tkinter import ttk
 from typing import Dict, Any
 
 from backend.scheduler import Scheduler
 from backend.memory_manager import MemoryManager
-from backend.logger import Logger, LogEntry
+from backend.logger import Logger
 from .components.process_listbox import ProcessListbox
 from .components.memory_bar import MemoryBar
 from .components.logger_view import LoggerView
