@@ -1,0 +1,37 @@
+# Entorno virtual
+venv/
+.env/
+
+# Archivos de caché de Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+
+# Archivos de IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Archivos temporales y logs
+*.log
+tmp/
+temp/
+
+# Archivos de distribución
+dist/
+build/
+*.egg-info/
+
+# Archivos de prueba
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Archivos de dependencias
+pip-log.txt
+pip-delete-this-directory.txt
