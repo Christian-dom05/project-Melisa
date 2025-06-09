@@ -23,7 +23,7 @@ def main():
     # Inicializar componentes del backend
     logger = Logger()
     memory_manager = MemoryManager(total_memory=1024)  # 1024 MB de memoria total
-    scheduler = Scheduler(logger=logger)
+    scheduler = Scheduler(logger=logger, quantum=10)  # Aumentado el quantum a 10
     
     # Inicializar la interfaz gráfica
     GUI(root, scheduler=scheduler, memory_manager=memory_manager, logger=logger)

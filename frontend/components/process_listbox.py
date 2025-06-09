@@ -112,22 +112,63 @@ class ProcessListbox(ttk.Frame):
         """
         return f"PID={process.pid:<4} {process.name:<15} {process.process_type.value:<8} Mem={process.memory_required}MB"
     
+    def get_selected_process(self):
+        """Obtiene el proceso seleccionado en cualquiera de las listas.
+        
+        Returns:
+            tuple: (pid, queue_name) o None si no hay selección
+        """
+        # Verificar selección en cada lista
+        selected = self.ready_list.curselection()
+        if selected:
+            # Obtener el texto del ítem seleccionado
+            item_text = self.ready_list.get(selected[0])
+            # Extraer el PID (asumiendo que es el primer número en el texto)
+            try:
+                pid = int(item_text.split()[0])
+                return pid, 'ready'
+            except (IndexError, ValueError):
+                return None
+                
+        selected = self.running_list.curselection()
+        if selected:
+            item_text = self.running_list.get(selected[0])
+            try:
+                pid = int(item_text.split()[0])
+                return pid, 'running'
+            except (IndexError, ValueError):
+                return None
+                
+        selected = self.blocked_list.curselection()
+        if selected:
+            item_text = self.blocked_list.get(selected[0])
+            try:
+                pid = int(item_text.split()[0])
+                return pid, 'blocked'
+            except (IndexError, ValueError):
+                return None
+                
+        return None
+    
     def update(self) -> None:
-        """Actualiza el contenido de todas las listas de procesos."""
+        """Actualiza las listas de procesos con el estado actual del planificador."""
+        # Guardar selección actual
+        selected_pid, _ = self.get_selected_process() or (None, None)
+        
         # Limpiar listas
         self.ready_list.delete(0, tk.END)
         self.running_list.delete(0, tk.END)
         self.blocked_list.delete(0, tk.END)
         
-        # Actualizar Ready
+        # Agregar procesos listos
         for process in self.scheduler.ready_queue:
             self.ready_list.insert(tk.END, self._format_process_info(process))
         
-        # Actualizar Running
+        # Agregar procesos en ejecución
         for process in self.scheduler.running_processes.values():
             self.running_list.insert(tk.END, self._format_process_info(process))
         
-        # Actualizar Blocked
+        # Agregar procesos bloqueados
         for process in self.scheduler.blocked_queue:
             self.blocked_list.insert(tk.END, self._format_process_info(process))
     
