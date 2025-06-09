@@ -87,7 +87,8 @@ class GUI:
             self.controls_frame,
             self.scheduler,
             self.memory_manager,
-            self.logger
+            self.logger,
+            self.process_listbox
         )
     
     def _setup_layout(self) -> None:

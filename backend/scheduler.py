@@ -145,3 +145,29 @@ class Scheduler:
             "running": len(self.running_processes),
             "blocked": len(self.blocked_queue)
         }
+        
+    def terminate_process(self, process: Process) -> None:
+        """Termina un proceso, eliminándolo de todas las colas.
+        
+        Args:
+            process: Proceso a terminar
+        """
+        pid = process.pid
+        
+        # Buscar y eliminar el proceso de todas las colas
+        if pid in self.running_processes:
+            self.running_processes.pop(pid)
+        else:
+            # Buscar en ready_queue
+            for p in list(self.ready_queue):
+                if p.pid == pid:
+                    self.ready_queue.remove(p)
+                    break
+            
+            # Buscar en blocked_queue
+            for p in list(self.blocked_queue):
+                if p.pid == pid:
+                    self.blocked_queue.remove(p)
+                    break
+        
+        self.logger.log(f"Proceso {pid} terminado")

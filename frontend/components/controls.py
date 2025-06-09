@@ -5,7 +5,7 @@ from tkinter import ttk
 from backend.scheduler import Scheduler
 from backend.memory_manager import MemoryManager
 from backend.logger import Logger
-from backend.process import Process, ProcessType
+from backend.process import Process, ProcessType, ProcessState
 
 class Controls(ttk.Frame):
     """Widget que proporciona controles para interactuar con el sistema.
@@ -14,10 +14,12 @@ class Controls(ttk.Frame):
         scheduler (Scheduler): Planificador de procesos
         memory_manager (MemoryManager): Gestor de memoria
         logger (Logger): Sistema de registro de eventos
+        process_listbox: Referencia al widget ProcessListbox
     """
     
     def __init__(self, parent: ttk.Frame, scheduler: Scheduler,
-                 memory_manager: MemoryManager, logger: Logger):
+                 memory_manager: MemoryManager, logger: Logger, 
+                 process_listbox):
         """Inicializa el widget de controles.
         
         Args:
@@ -25,11 +27,13 @@ class Controls(ttk.Frame):
             scheduler: Planificador de procesos
             memory_manager: Gestor de memoria
             logger: Sistema de registro de eventos
+            process_listbox: Referencia al widget ProcessListbox
         """
         super().__init__(parent)
         self.scheduler = scheduler
         self.memory_manager = memory_manager
         self.logger = logger
+        self.process_listbox = process_listbox
         
         self._create_widgets()
         self._setup_layout()
@@ -158,15 +162,81 @@ class Controls(ttk.Frame):
     
     def _block_process(self) -> None:
         """Bloquea el proceso seleccionado."""
-        # TODO: Implementar selección de proceso a bloquear
-        pass
+        # Obtener el proceso seleccionado
+        pid, state = self.process_listbox.get_selected_process()
+        
+        if pid is None:
+            self.logger.log("Error: No se ha seleccionado ningún proceso", level="ERROR")
+            return
+            
+        if state != ProcessState.RUNNING:
+            self.logger.log("Error: Solo se pueden bloquear procesos en ejecución", level="ERROR")
+            return
+            
+        try:
+            # Buscar el proceso en running_processes
+            process = self.scheduler.running_processes.get(pid)
+            if process:
+                # Cambiar el estado a bloqueado
+                self.scheduler.block_process(pid, "Bloqueado por el usuario")
+                self.logger.log(f"Proceso {pid} bloqueado con éxito")
+            else:
+                self.logger.log(f"Error: No se encontró el proceso {pid} en ejecución", level="ERROR")
+        except Exception as e:
+            self.logger.log(f"Error al bloquear el proceso: {str(e)}", level="ERROR")
     
     def _unblock_process(self) -> None:
         """Desbloquea el proceso seleccionado."""
-        # TODO: Implementar selección de proceso a desbloquear
-        pass
+        # Obtener el proceso seleccionado
+        pid, state = self.process_listbox.get_selected_process()
+        
+        if pid is None:
+            self.logger.log("Error: No se ha seleccionado ningún proceso", level="ERROR")
+            return
+            
+        if state != ProcessState.BLOCKED:
+            self.logger.log("Error: Solo se pueden desbloquear procesos bloqueados", level="ERROR")
+            return
+            
+        try:
+            # Buscar el proceso en blocked_queue
+            process = next((p for p in self.scheduler.blocked_queue if p.pid == pid), None)
+            if process:
+                # Cambiar el estado a listo
+                self.scheduler.unblock_process(process)
+                self.logger.log(f"Proceso {pid} desbloqueado con éxito")
+            else:
+                self.logger.log(f"Error: No se encontró el proceso {pid} bloqueado", level="ERROR")
+        except Exception as e:
+            self.logger.log(f"Error al desbloquear el proceso: {str(e)}", level="ERROR")
     
     def _terminate_process(self) -> None:
         """Termina el proceso seleccionado."""
-        # TODO: Implementar selección de proceso a terminar
-        pass
+        from backend.logger import LogLevel  # Importar LogLevel para los niveles de log
+        
+        # Obtener el proceso seleccionado
+        pid, state = self.process_listbox.get_selected_process()
+        
+        if pid is None:
+            self.logger.log("No se ha seleccionado ningún proceso", level=LogLevel.ERROR)
+            return
+            
+        try:
+            # Buscar el proceso en todas las colas
+            process = None
+            if state == ProcessState.READY:
+                process = next((p for p in self.scheduler.ready_queue if p.pid == pid), None)
+            elif state == ProcessState.RUNNING:
+                process = self.scheduler.running_processes.get(pid)
+            elif state == ProcessState.BLOCKED:
+                process = next((p for p in self.scheduler.blocked_queue if p.pid == pid), None)
+            
+            if process:
+                # Liberar memoria y terminar el proceso
+                self.memory_manager.deallocate(pid)
+                self.scheduler.terminate_process(process)
+                self.logger.log(f"Proceso {pid} terminado con éxito")
+            else:
+                self.logger.log(f"No se pudo encontrar el proceso {pid}", level=LogLevel.ERROR)
+        except Exception as e:
+            self.logger.log(f"Error al terminar el proceso: {str(e)}", level=LogLevel.ERROR)
