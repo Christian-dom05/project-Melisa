@@ -20,9 +20,25 @@ def main():
     style.configure('TLabelframe.Label', background='#2E2E2E', foreground='white')
     style.configure('TButton', background='#4A4A4A', foreground='white')
     
+    # Configurar estilo para campos de entrada
+    style.configure('TEntry', fieldbackground='#4A4A4A', foreground='white')
+    style.map('TEntry',
+             fieldbackground=[('readonly', '#3A3A3A')],
+             foreground=[('readonly', 'white')])
+    style.configure('Custom.TEntry', fieldbackground='#4A4A4A', foreground='white')
+    
+    # Configurar estilo para Combobox
+    style.configure('TCombobox', fieldbackground='#4A4A4A', foreground='white')
+    style.map('TCombobox',
+             fieldbackground=[('readonly', '#4A4A4A')],
+             selectbackground=[('readonly', '#4A4A4A')],
+             selectforeground=[('readonly', 'white')],
+             background=[('readonly', '#4A4A4A')],
+             foreground=[('readonly', 'white')])
+    
     # Inicializar componentes del backend
     logger = Logger()
-    memory_manager = MemoryManager(total_memory=1024)  # 1024 MB de memoria total
+    memory_manager = MemoryManager(total_memory=2048)  # 2048 MB de memoria total
     scheduler = Scheduler(logger=logger)
     
     # Inicializar la interfaz gráfica

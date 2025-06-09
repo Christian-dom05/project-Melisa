@@ -1,12 +1,5 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-
-"""Componente de interfaz gráfica para controles del sistema.
-
-Proporciona botones y controles para interactuar con el sistema operativo simulado,
-permitiendo crear procesos, asignar memoria y gestionar recursos.
-"""
-
 import tkinter as tk
 from tkinter import ttk
 from backend.scheduler import Scheduler
@@ -57,7 +50,8 @@ class Controls(ttk.Frame):
             textvariable=self.type_var,
             values=[t.value for t in ProcessType],
             state="readonly",
-            width=10
+            width=10,
+            style='TCombobox'
         )
         self.type_combo.grid(row=0, column=1, padx=5)
         
@@ -67,7 +61,8 @@ class Controls(ttk.Frame):
         self.memory_entry = ttk.Entry(
             self.create_frame,
             textvariable=self.memory_var,
-            width=8
+            width=8,
+            style='Custom.TEntry'
         )
         self.memory_entry.grid(row=0, column=3, padx=5)
         
@@ -77,7 +72,8 @@ class Controls(ttk.Frame):
         self.priority_entry = ttk.Entry(
             self.create_frame,
             textvariable=self.priority_var,
-            width=5
+            width=5,
+            style='Custom.TEntry'
         )
         self.priority_entry.grid(row=0, column=5, padx=5)
         

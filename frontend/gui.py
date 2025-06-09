@@ -119,15 +119,19 @@ class GUI:
         """Configura las actualizaciones periódicas de la interfaz."""
         def update_gui() -> None:
             """Actualiza todos los componentes de la interfaz."""
+            # Ejecutar el planificador
+            self.scheduler.schedule()
+            
+            # Actualizar la interfaz
             self.process_listbox.update()
             self.memory_bar.update()
             self.logger_view.update()
             
             # Programar siguiente actualización
-            self.root.after(100, update_gui)
+            self.root.after(1000, update_gui)  # Actualizar cada segundo
         
         # Iniciar actualizaciones
-        self.root.after(100, update_gui)
+        update_gui()
     
     def show_error(self, message: str) -> None:
         """Muestra un mensaje de error en la interfaz.
