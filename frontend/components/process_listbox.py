@@ -46,11 +46,7 @@ class ProcessListbox(ttk.Frame):
             self.ready_frame,
             height=10,
             selectmode=tk.SINGLE,
-            font=("Consolas", 10),
-            bg='white',
-            fg='black',
-            selectbackground='#4A4A4A',
-            selectforeground='white'
+            font=("Consolas", 10)
         )
         self.ready_scroll = ttk.Scrollbar(self.ready_frame, orient=tk.VERTICAL)
         self.ready_list.config(yscrollcommand=self.ready_scroll.set)
@@ -62,11 +58,7 @@ class ProcessListbox(ttk.Frame):
             self.running_frame,
             height=4,
             selectmode=tk.SINGLE,
-            font=("Consolas", 10),
-            bg='white',
-            fg='black',
-            selectbackground='#4A4A4A',
-            selectforeground='white'
+            font=("Consolas", 10)
         )
         
         # Frame para Blocked
@@ -75,11 +67,7 @@ class ProcessListbox(ttk.Frame):
             self.blocked_frame,
             height=6,
             selectmode=tk.SINGLE,
-            font=("Consolas", 10),
-            bg='white',
-            fg='black',
-            selectbackground='#4A4A4A',
-            selectforeground='white'
+            font=("Consolas", 10)
         )
         self.blocked_scroll = ttk.Scrollbar(self.blocked_frame, orient=tk.VERTICAL)
         self.blocked_list.config(yscrollcommand=self.blocked_scroll.set)

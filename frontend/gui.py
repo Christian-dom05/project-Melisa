@@ -38,33 +38,6 @@ class GUI:
         self.memory_manager = memory_manager
         self.logger = logger
         
-        # Configurar tema oscuro moderno
-        style = ttk.Style()
-        style.theme_use('clam')
-        
-        # Configuración general
-        style.configure('.', background='#2E2E2E', foreground='white')
-        
-        # Configuración de frames
-        style.configure('TFrame', background='#2E2E2E')
-        
-        # Configuración de LabelFrames
-        style.configure('TLabelframe', background='#2E2E2E', foreground='white')
-        style.configure('TLabelframe.Label', background='#2E2E2E', foreground='white')
-        
-        # Configuración de botones
-        style.configure('TButton', background='#4A4A4A', foreground='white')
-        
-        # Configuración de Text y Listbox
-        style.configure('TEntry', fieldbackground='white', foreground='black')
-        style.configure('TCombobox', fieldbackground='white', foreground='black')
-        style.map('TCombobox', fieldbackground=[('readonly', 'white')])
-        
-        # Configuración de Scrollbar
-        style.configure('Vertical.TScrollbar', background='#4A4A4A', troughcolor='#2E2E2E',
-                       arrowcolor='white', bordercolor='#2E2E2E', darkcolor='#2E2E2E',
-                       lightcolor='#2E2E2E', troughrelief='flat')
-        
         # Configurar el grid principal
         self.root.grid_rowconfigure(0, weight=1)
         self.root.grid_columnconfigure(0, weight=1)
