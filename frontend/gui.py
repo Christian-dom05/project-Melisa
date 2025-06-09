@@ -100,16 +100,6 @@ class GUI:
         self.process_panel = ttk.LabelFrame(self.main_frame, text="Procesos", padding="5")
         self.process_listbox = ProcessListbox(self.process_panel, self.scheduler)
         
-        # Inicializar controles con referencia a process_listbox
-        self.controls_frame = ttk.LabelFrame(self.main_frame, text="Controles", padding="5")
-        self.controls = Controls(
-            self.controls_frame, 
-            self.scheduler, 
-            self.memory_manager, 
-            self.logger,
-            process_listbox=self.process_listbox
-        )
-        
         # Barra de memoria
         self.memory_frame = ttk.LabelFrame(self.main_frame, text="Memoria", padding="5")
         self.memory_bar = MemoryBar(self.memory_frame, self.memory_manager)
@@ -129,50 +119,42 @@ class GUI:
     
     def _setup_layout(self) -> None:
         """Configura la disposición de los componentes en la ventana."""
-        # Configurar el grid principal
-        self.main_frame.columnconfigure(0, weight=1)
-        self.main_frame.columnconfigure(1, weight=1)
-        self.main_frame.rowconfigure(1, weight=1)
-        
-        # Panel de procesos (izquierda)
-        self.process_panel.grid(row=1, column=0, sticky="nsew", padx=5, pady=5)
+        # Panel de procesos (izquierda, 30% del ancho)
+        self.process_panel.grid(row=1, column=0, rowspan=2, sticky="nsew", padx=10, pady=10)
         self.process_listbox.pack(expand=True, fill="both")
         
-        # Controles (arriba)
-        self.controls_frame.grid(row=0, column=0, columnspan=2, sticky="ew", padx=5, pady=5)
-        self.controls.pack(expand=True, fill="x")
-        
-        # Barra de memoria (derecha)
-        self.memory_frame.grid(row=1, column=1, sticky="nsew", padx=5, pady=5)
+        # Barra de memoria (arriba derecha, 70% del ancho)
+        self.memory_frame.grid(row=1, column=1, columnspan=2, sticky="nsew", padx=10, pady=10)
         self.memory_bar.pack(expand=True, fill="both")
         
-        # Vista de logs (abajo)
-        self.log_frame.grid(row=2, column=0, columnspan=2, sticky="nsew", padx=5, pady=5)
+        # Vista de logs (centro derecha)
+        self.log_frame.grid(row=2, column=1, columnspan=2, sticky="nsew", padx=10, pady=10)
         self.logger_view.pack(expand=True, fill="both")
         
+        # Controles (abajo)
+        self.controls_frame.grid(row=3, column=0, columnspan=3, sticky="nsew", padx=10, pady=10)
+        self.controls.pack(expand=True, fill="both")
+        
         # Configurar pesos del grid para distribución proporcional
-        self.main_frame.grid_rowconfigure(1, weight=1)  # Fila de procesos/memoria
-        self.main_frame.grid_rowconfigure(2, weight=2)  # Fila de logs
-        self.main_frame.grid_columnconfigure(0, weight=1)  # Columna izquierda
-        self.main_frame.grid_columnconfigure(1, weight=1)  # Columna derecha
+        self.main_frame.grid_rowconfigure(1, weight=1)  # Fila superior
+        self.main_frame.grid_rowconfigure(2, weight=2)  # Fila central
+        self.main_frame.grid_rowconfigure(3, weight=1)  # Fila inferior
+        self.main_frame.grid_columnconfigure(0, weight=3)  # Columna izquierda 30%
+        self.main_frame.grid_columnconfigure(1, weight=7)  # Columna derecha 70%
     
     def _setup_updates(self) -> None:
         """Configura las actualizaciones periódicas de la interfaz."""
         def update_gui() -> None:
             """Actualiza todos los componentes de la interfaz."""
-            # Ejecutar el planificador para mover procesos entre colas
-            self.scheduler.schedule()
-            
-            # Actualizar la interfaz
             self.process_listbox.update()
             self.memory_bar.update()
             self.logger_view.update()
             
             # Programar siguiente actualización
-            self.root.after(2000, update_gui)  # Aumentado a 2000ms (2 segundos) para mejor visualización
+            self.root.after(100, update_gui)
         
         # Iniciar actualizaciones
-        self.root.after(2000, update_gui)  # Retraso inicial de 2 segundos
+        self.root.after(100, update_gui)
     
     def show_error(self, message: str) -> None:
         """Muestra un mensaje de error en la interfaz.
