@@ -162,15 +162,17 @@ class Controls(ttk.Frame):
     
     def _block_process(self) -> None:
         """Bloquea el proceso seleccionado."""
+        from backend.logger import LogLevel  # Importar LogLevel para los niveles de log
+        
         # Obtener el proceso seleccionado
         pid, state = self.process_listbox.get_selected_process()
         
         if pid is None:
-            self.logger.log("Error: No se ha seleccionado ningún proceso", level="ERROR")
+            self.logger.log("No se ha seleccionado ningún proceso", level=LogLevel.ERROR)
             return
             
         if state != ProcessState.RUNNING:
-            self.logger.log("Error: Solo se pueden bloquear procesos en ejecución", level="ERROR")
+            self.logger.log("Solo se pueden bloquear procesos en ejecución", level=LogLevel.ERROR)
             return
             
         try:
@@ -181,21 +183,23 @@ class Controls(ttk.Frame):
                 self.scheduler.block_process(pid, "Bloqueado por el usuario")
                 self.logger.log(f"Proceso {pid} bloqueado con éxito")
             else:
-                self.logger.log(f"Error: No se encontró el proceso {pid} en ejecución", level="ERROR")
+                self.logger.log(f"No se encontró el proceso {pid} en ejecución", level=LogLevel.ERROR)
         except Exception as e:
-            self.logger.log(f"Error al bloquear el proceso: {str(e)}", level="ERROR")
+            self.logger.log(f"Error al bloquear el proceso: {str(e)}", level=LogLevel.ERROR)
     
     def _unblock_process(self) -> None:
         """Desbloquea el proceso seleccionado."""
+        from backend.logger import LogLevel  # Importar LogLevel para los niveles de log
+        
         # Obtener el proceso seleccionado
         pid, state = self.process_listbox.get_selected_process()
         
         if pid is None:
-            self.logger.log("Error: No se ha seleccionado ningún proceso", level="ERROR")
+            self.logger.log("No se ha seleccionado ningún proceso", level=LogLevel.ERROR)
             return
             
         if state != ProcessState.BLOCKED:
-            self.logger.log("Error: Solo se pueden desbloquear procesos bloqueados", level="ERROR")
+            self.logger.log("Solo se pueden desbloquear procesos bloqueados", level=LogLevel.ERROR)
             return
             
         try:
@@ -203,12 +207,12 @@ class Controls(ttk.Frame):
             process = next((p for p in self.scheduler.blocked_queue if p.pid == pid), None)
             if process:
                 # Cambiar el estado a listo
-                self.scheduler.unblock_process(process)
+                self.scheduler.unblock_process(pid)  # Corregido: pasar pid en lugar de process
                 self.logger.log(f"Proceso {pid} desbloqueado con éxito")
             else:
-                self.logger.log(f"Error: No se encontró el proceso {pid} bloqueado", level="ERROR")
+                self.logger.log(f"No se encontró el proceso {pid} bloqueado", level=LogLevel.ERROR)
         except Exception as e:
-            self.logger.log(f"Error al desbloquear el proceso: {str(e)}", level="ERROR")
+            self.logger.log(f"Error al desbloquear el proceso: {str(e)}", level=LogLevel.ERROR)
     
     def _terminate_process(self) -> None:
         """Termina el proceso seleccionado."""
