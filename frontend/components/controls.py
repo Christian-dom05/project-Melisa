@@ -1,18 +1,11 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-
-"""Componente de interfaz gráfica para controles del sistema.
-
-Proporciona botones y controles para interactuar con el sistema operativo simulado,
-permitiendo crear procesos, asignar memoria y gestionar recursos.
-"""
-
 import tkinter as tk
 from tkinter import ttk
 from backend.scheduler import Scheduler
 from backend.memory_manager import MemoryManager
 from backend.logger import Logger
-from backend.process import Process, ProcessType
+from backend.process import Process, ProcessType, ProcessState
 
 class Controls(ttk.Frame):
     """Widget que proporciona controles para interactuar con el sistema.
@@ -21,10 +14,12 @@ class Controls(ttk.Frame):
         scheduler (Scheduler): Planificador de procesos
         memory_manager (MemoryManager): Gestor de memoria
         logger (Logger): Sistema de registro de eventos
+        process_listbox: Referencia al widget ProcessListbox
     """
     
     def __init__(self, parent: ttk.Frame, scheduler: Scheduler,
-                 memory_manager: MemoryManager, logger: Logger, process_listbox=None):
+                 memory_manager: MemoryManager, logger: Logger, 
+                 process_listbox):
         """Inicializa el widget de controles.
         
         Args:
@@ -32,7 +27,7 @@ class Controls(ttk.Frame):
             scheduler: Planificador de procesos
             memory_manager: Gestor de memoria
             logger: Sistema de registro de eventos
-            process_listbox: Referencia al widget de lista de procesos
+            process_listbox: Referencia al widget ProcessListbox
         """
         super().__init__(parent)
         self.scheduler = scheduler
@@ -45,10 +40,6 @@ class Controls(ttk.Frame):
         
         # Contador para PIDs
         self._next_pid = 1
-        
-        # Variable para almacenar el proceso seleccionado
-        self.selected_pid = None
-        self.selected_queue = None
     
     def _create_widgets(self) -> None:
         """Crea los widgets de control."""
@@ -63,7 +54,8 @@ class Controls(ttk.Frame):
             textvariable=self.type_var,
             values=[t.value for t in ProcessType],
             state="readonly",
-            width=10
+            width=10,
+            style='TCombobox'
         )
         self.type_combo.grid(row=0, column=1, padx=5)
         
@@ -73,7 +65,8 @@ class Controls(ttk.Frame):
         self.memory_entry = ttk.Entry(
             self.create_frame,
             textvariable=self.memory_var,
-            width=8
+            width=8,
+            style='Custom.TEntry'
         )
         self.memory_entry.grid(row=0, column=3, padx=5)
         
@@ -83,7 +76,8 @@ class Controls(ttk.Frame):
         self.priority_entry = ttk.Entry(
             self.create_frame,
             textvariable=self.priority_var,
-            width=5
+            width=5,
+            style='Custom.TEntry'
         )
         self.priority_entry.grid(row=0, column=5, padx=5)
         
@@ -166,108 +160,87 @@ class Controls(ttk.Frame):
         except ValueError as e:
             self.logger.log(f"Error al crear proceso: {str(e)}", level="ERROR")
     
-    def _get_selected_process(self) -> tuple:
-        """Obtiene el proceso seleccionado en la interfaz.
-        
-        Returns:
-            tuple: (pid, queue_name) o (None, None) si no hay selección
-        """
-        if not self.process_listbox:
-            return None, None
-            
-        # Obtener la selección actual
-        selected = self.process_listbox.get_selected_process()
-        if not selected:
-            self.logger.log("No se ha seleccionado ningún proceso", level="WARNING")
-            return None, None
-            
-        pid, queue_name = selected
-        return pid, queue_name
-    
     def _block_process(self) -> None:
-        """Bloquea el proceso seleccionado en ejecución."""
-        pid, queue_name = self._get_selected_process()
+        """Bloquea el proceso seleccionado."""
+        from backend.logger import LogLevel  # Importar LogLevel para los niveles de log
         
-        if not pid:
+        # Obtener el proceso seleccionado
+        pid, state = self.process_listbox.get_selected_process()
+        
+        if pid is None:
+            self.logger.log("No se ha seleccionado ningún proceso", level=LogLevel.ERROR)
             return
             
-        if queue_name != 'running':
-            self.logger.log("Solo se pueden bloquear procesos en ejecución", level="WARNING")
+        if state != ProcessState.RUNNING:
+            self.logger.log("Solo se pueden bloquear procesos en ejecución", level=LogLevel.ERROR)
             return
             
-        # Buscar el proceso en el scheduler
-        process = self.scheduler.running_processes.get(pid)
-        if process:
-            self.scheduler.block_process(pid, "Solicitado por el usuario")
-            self.logger.log(f"Proceso {pid} bloqueado exitosamente")
-            
-            # Forzar actualización de la interfaz
-            if self.process_listbox:
-                self.process_listbox.update()
+        try:
+            # Buscar el proceso en running_processes
+            process = self.scheduler.running_processes.get(pid)
+            if process:
+                # Cambiar el estado a bloqueado
+                self.scheduler.block_process(pid, "Bloqueado por el usuario")
+                self.logger.log(f"Proceso {pid} bloqueado con éxito")
+            else:
+                self.logger.log(f"No se encontró el proceso {pid} en ejecución", level=LogLevel.ERROR)
+        except Exception as e:
+            self.logger.log(f"Error al bloquear el proceso: {str(e)}", level=LogLevel.ERROR)
     
     def _unblock_process(self) -> None:
         """Desbloquea el proceso seleccionado."""
-        pid, queue_name = self._get_selected_process()
+        from backend.logger import LogLevel  # Importar LogLevel para los niveles de log
         
-        if not pid:
+        # Obtener el proceso seleccionado
+        pid, state = self.process_listbox.get_selected_process()
+        
+        if pid is None:
+            self.logger.log("No se ha seleccionado ningún proceso", level=LogLevel.ERROR)
             return
             
-        if queue_name != 'blocked':
-            self.logger.log("Solo se pueden desbloquear procesos bloqueados", level="WARNING")
+        if state != ProcessState.BLOCKED:
+            self.logger.log("Solo se pueden desbloquear procesos bloqueados", level=LogLevel.ERROR)
             return
             
-        # Verificar si el proceso está en la cola de bloqueados
-        process_found = False
-        for process in self.scheduler.blocked_queue:
-            if process.pid == pid:
-                process_found = True
-                break
-                
-        if process_found:
-            self.scheduler.unblock_process(pid)
-            self.logger.log(f"Proceso {pid} desbloqueado exitosamente")
-            
-            # Forzar actualización de la interfaz
-            if self.process_listbox:
-                self.process_listbox.update()
+        try:
+            # Buscar el proceso en blocked_queue
+            process = next((p for p in self.scheduler.blocked_queue if p.pid == pid), None)
+            if process:
+                # Cambiar el estado a listo
+                self.scheduler.unblock_process(pid)  # Corregido: pasar pid en lugar de process
+                self.logger.log(f"Proceso {pid} desbloqueado con éxito")
+            else:
+                self.logger.log(f"No se encontró el proceso {pid} bloqueado", level=LogLevel.ERROR)
+        except Exception as e:
+            self.logger.log(f"Error al desbloquear el proceso: {str(e)}", level=LogLevel.ERROR)
     
     def _terminate_process(self) -> None:
         """Termina el proceso seleccionado."""
-        pid, queue_name = self._get_selected_process()
+        from backend.logger import LogLevel  # Importar LogLevel para los niveles de log
         
-        if not pid:
+        # Obtener el proceso seleccionado
+        pid, state = self.process_listbox.get_selected_process()
+        
+        if pid is None:
+            self.logger.log("No se ha seleccionado ningún proceso", level=LogLevel.ERROR)
             return
             
-        # Buscar el proceso en todas las colas
-        process_found = False
-        
-        # Buscar en ejecución
-        if pid in self.scheduler.running_processes:
-            process = self.scheduler.running_processes[pid]
-            self.scheduler.running_processes.pop(pid)
-            process_found = True
-        # Buscar en listos
-        else:
-            for i, p in enumerate(self.scheduler.ready_queue):
-                if p.pid == pid:
-                    self.scheduler.ready_queue.remove(p)
-                    process_found = True
-                    break
-            # Buscar en bloqueados
-            if not process_found:
-                for i, p in enumerate(self.scheduler.blocked_queue):
-                    if p.pid == pid:
-                        self.scheduler.blocked_queue.remove(p)
-                        process_found = True
-                        break
-        
-        if process_found:
-            # Liberar memoria
-            self.memory_manager.deallocate(pid)
-            self.logger.log(f"Proceso {pid} terminado exitosamente")
+        try:
+            # Buscar el proceso en todas las colas
+            process = None
+            if state == ProcessState.READY:
+                process = next((p for p in self.scheduler.ready_queue if p.pid == pid), None)
+            elif state == ProcessState.RUNNING:
+                process = self.scheduler.running_processes.get(pid)
+            elif state == ProcessState.BLOCKED:
+                process = next((p for p in self.scheduler.blocked_queue if p.pid == pid), None)
             
-            # Forzar actualización de la interfaz
-            if self.process_listbox:
-                self.process_listbox.update()
-        else:
-            self.logger.log(f"No se encontró el proceso {pid}", level="WARNING")
+            if process:
+                # Liberar memoria y terminar el proceso
+                self.memory_manager.deallocate(pid)
+                self.scheduler.terminate_process(process)
+                self.logger.log(f"Proceso {pid} terminado con éxito")
+            else:
+                self.logger.log(f"No se pudo encontrar el proceso {pid}", level=LogLevel.ERROR)
+        except Exception as e:
+            self.logger.log(f"Error al terminar el proceso: {str(e)}", level=LogLevel.ERROR)

@@ -75,10 +75,7 @@ class LoggerView(ttk.Frame):
             self.text_frame,
             wrap=tk.WORD,
             font=("Consolas", 9),
-            height=10,
-            bg='white',
-            fg='black',
-            insertbackground='black'
+            height=10
         )
         self.scrollbar = ttk.Scrollbar(
             self.text_frame,

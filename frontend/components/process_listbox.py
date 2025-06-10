@@ -33,10 +33,15 @@ class ProcessListbox(ttk.Frame):
         """
         super().__init__(parent)
         self.scheduler = scheduler
+        self.selected_pid = None
+        self.selected_state = None
         
         # Crear las listas para cada estado
         self._create_lists()
         self._setup_layout()
+        
+        # Configurar eventos de selección
+        self._setup_selection_events()
     
     def _create_lists(self) -> None:
         """Crea las listas para cada estado de proceso."""
@@ -47,8 +52,8 @@ class ProcessListbox(ttk.Frame):
             height=10,
             selectmode=tk.SINGLE,
             font=("Consolas", 10),
-            bg='white',
-            fg='black',
+            bg='#2E2E2E',
+            fg='white',
             selectbackground='#4A4A4A',
             selectforeground='white'
         )
@@ -63,8 +68,8 @@ class ProcessListbox(ttk.Frame):
             height=4,
             selectmode=tk.SINGLE,
             font=("Consolas", 10),
-            bg='white',
-            fg='black',
+            bg='#2E2E2E',
+            fg='white',
             selectbackground='#4A4A4A',
             selectforeground='white'
         )
@@ -76,14 +81,47 @@ class ProcessListbox(ttk.Frame):
             height=6,
             selectmode=tk.SINGLE,
             font=("Consolas", 10),
-            bg='white',
-            fg='black',
+            bg='#2E2E2E',
+            fg='white',
             selectbackground='#4A4A4A',
             selectforeground='white'
         )
         self.blocked_scroll = ttk.Scrollbar(self.blocked_frame, orient=tk.VERTICAL)
         self.blocked_list.config(yscrollcommand=self.blocked_scroll.set)
         self.blocked_scroll.config(command=self.blocked_list.yview)
+    
+    def _setup_selection_events(self) -> None:
+        """Configura los eventos de selección para las listas."""
+        def on_select(event, list_widget, state):
+            # Deseleccionar en otras listas
+            for lst in [self.ready_list, self.running_list, self.blocked_list]:
+                if lst != list_widget:
+                    lst.selection_clear(0, tk.END)
+            
+            # Actualizar selección actual
+            selection = list_widget.curselection()
+            if selection:
+                self.selected_state = state
+                if state == ProcessState.READY:
+                    processes = list(self.scheduler.ready_queue)
+                elif state == ProcessState.RUNNING:
+                    processes = list(self.scheduler.running_processes.values())
+                else:  # BLOCKED
+                    processes = list(self.scheduler.blocked_queue)
+                
+                if selection[0] < len(processes):
+                    self.selected_pid = processes[selection[0]].pid
+            else:
+                self.selected_pid = None
+                self.selected_state = None
+        
+        # Configurar eventos de selección
+        self.ready_list.bind('<<ListboxSelect>>', 
+                           lambda e: on_select(e, self.ready_list, ProcessState.READY))
+        self.running_list.bind('<<ListboxSelect>>', 
+                              lambda e: on_select(e, self.running_list, ProcessState.RUNNING))
+        self.blocked_list.bind('<<ListboxSelect>>', 
+                              lambda e: on_select(e, self.blocked_list, ProcessState.BLOCKED))
     
     def _setup_layout(self) -> None:
         """Configura la disposición de los elementos en el widget."""
@@ -101,6 +139,14 @@ class ProcessListbox(ttk.Frame):
         self.blocked_list.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         self.blocked_scroll.pack(side=tk.RIGHT, fill=tk.Y)
     
+    def get_selected_process(self) -> tuple:
+        """Obtiene el proceso seleccionado.
+        
+        Returns:
+            tuple: (pid, state) del proceso seleccionado, o (None, None) si no hay selección
+        """
+        return (self.selected_pid, self.selected_state)
+    
     def _format_process_info(self, process: Process) -> str:
         """Formatea la información de un proceso para mostrar en la lista.
         
@@ -112,91 +158,24 @@ class ProcessListbox(ttk.Frame):
         """
         return f"PID={process.pid:<4} {process.name:<15} {process.process_type.value:<8} Mem={process.memory_required}MB"
     
-    def get_selected_process(self):
-        """Obtiene el proceso seleccionado en cualquiera de las listas.
-        
-        Returns:
-            tuple: (pid, queue_name) o None si no hay selección
-        """
-        # Verificar selección en cada lista
-        selected = self.ready_list.curselection()
-        if selected:
-            # Obtener el texto del ítem seleccionado
-            item_text = self.ready_list.get(selected[0])
-            # Extraer el PID (asumiendo que es el primer número en el texto)
-            try:
-                pid = int(item_text.split()[0])
-                return pid, 'ready'
-            except (IndexError, ValueError):
-                return None
-                
-        selected = self.running_list.curselection()
-        if selected:
-            item_text = self.running_list.get(selected[0])
-            try:
-                pid = int(item_text.split()[0])
-                return pid, 'running'
-            except (IndexError, ValueError):
-                return None
-                
-        selected = self.blocked_list.curselection()
-        if selected:
-            item_text = self.blocked_list.get(selected[0])
-            try:
-                pid = int(item_text.split()[0])
-                return pid, 'blocked'
-            except (IndexError, ValueError):
-                return None
-                
-        return None
-    
     def update(self) -> None:
-        """Actualiza las listas de procesos con el estado actual del planificador."""
-        # Guardar selección actual
-        selected_pid, _ = self.get_selected_process() or (None, None)
-        
+        """Actualiza el contenido de todas las listas de procesos."""
         # Limpiar listas
         self.ready_list.delete(0, tk.END)
         self.running_list.delete(0, tk.END)
         self.blocked_list.delete(0, tk.END)
         
-        # Agregar procesos listos
+        # Actualizar Ready
         for process in self.scheduler.ready_queue:
             self.ready_list.insert(tk.END, self._format_process_info(process))
         
-        # Agregar procesos en ejecución
+        # Actualizar Running
         for process in self.scheduler.running_processes.values():
             self.running_list.insert(tk.END, self._format_process_info(process))
         
-        # Agregar procesos bloqueados
+        # Actualizar Blocked
         for process in self.scheduler.blocked_queue:
             self.blocked_list.insert(tk.END, self._format_process_info(process))
-    
-    def get_selected_process(self, state: ProcessState) -> Process:
-        """Obtiene el proceso seleccionado en una lista específica.
-        
-        Args:
-            state: Estado del proceso a buscar
-            
-        Returns:
-            Process: Proceso seleccionado o None si no hay selección
-        """
-        if state == ProcessState.READY:
-            selection = self.ready_list.curselection()
-            if selection:
-                index = selection[0]
-                return list(self.scheduler.ready_queue)[index]
-        elif state == ProcessState.RUNNING:
-            selection = self.running_list.curselection()
-            if selection:
-                index = selection[0]
-                return list(self.scheduler.running_processes.values())[index]
-        elif state == ProcessState.BLOCKED:
-            selection = self.blocked_list.curselection()
-            if selection:
-                index = selection[0]
-                return list(self.scheduler.blocked_queue)[index]
-        return None
     
     def get_state(self) -> Dict[str, List[str]]:
         """Obtiene el estado actual de las listas de procesos.
