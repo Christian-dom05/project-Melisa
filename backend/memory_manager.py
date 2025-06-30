@@ -19,11 +19,13 @@ class MemoryBlock:
         size: Tamaño del bloque en MB
         is_free: Indica si el bloque está libre
         process_id: ID del proceso que ocupa el bloque (si está ocupado)
+        was_used: Indica si el bloque ha sido ocupado alguna vez
     """
     start: int
     size: int
     is_free: bool = True
     process_id: Optional[int] = None
+    was_used: bool = False
 
 class MemoryManager:
     """Gestor de memoria que implementa el algoritmo First Fit.
@@ -52,22 +54,29 @@ class MemoryManager:
         Returns:
             bool: True si se pudo asignar la memoria, False en caso contrario
         """
+        # Buscar el primer bloque libre con suficiente espacio
         for i, block in enumerate(self.blocks):
             if block.is_free and block.size >= size:
-                # Si el bloque es más grande que lo necesario, dividirlo
+                # Si el bloque es más grande de lo necesario, dividirlo
                 if block.size > size:
+                    # Crear un nuevo bloque con el espacio sobrante
                     new_block = MemoryBlock(
                         start=block.start + size,
                         size=block.size - size,
-                        is_free=True
+                        is_free=True,
+                        was_used=block.was_used  # Mantener el estado de was_used del bloque original
                     )
                     self.blocks.insert(i + 1, new_block)
-                    block.size = size
                 
+                # Asignar el bloque al proceso
+                block.size = size
                 block.is_free = False
                 block.process_id = process_id
+                block.was_used = True  # Marcar como usado
+                
                 return True
-        return False
+                
+        return False  # No se encontró un bloque libre con suficiente espacio
     
     def deallocate(self, process_id: int) -> None:
         """Libera la memoria asignada a un proceso.
@@ -75,14 +84,15 @@ class MemoryManager:
         Args:
             process_id: ID del proceso cuya memoria se liberará
         """
-        for i, block in enumerate(self.blocks):
-            if block.process_id == process_id:
+        for block in self.blocks:
+            if not block.is_free and block.process_id == process_id:
                 block.is_free = True
                 block.process_id = None
-                
-                # Fusionar con bloques libres adyacentes
-                self._merge_adjacent_free_blocks()
-                break
+                block.was_used = True  # Marcamos este bloque como usado (fragmentado)
+                break  # Solo procesamos un bloque por llamada
+        
+        # Fusionar bloques libres adyacentes
+        self._merge_adjacent_free_blocks()
     
     def _merge_adjacent_free_blocks(self) -> None:
         """Fusiona bloques libres adyacentes para evitar fragmentación."""
@@ -98,13 +108,47 @@ class MemoryManager:
             else:
                 i += 1
     
-    def get_memory_map(self) -> List[Tuple[int, int, bool, Optional[int]]]:
+    def get_memory_map(self) -> List[Tuple[int, int, bool, Optional[int], bool]]:
         """Obtiene el mapa actual de la memoria.
         
         Returns:
-            List[Tuple]: Lista de tuplas (inicio, tamaño, está_libre, id_proceso)
+            List[Tuple]: Lista de tuplas (inicio, tamaño, está_libre, id_proceso, es_fragmentado)
         """
-        return [(b.start, b.size, b.is_free, b.process_id) for b in self.blocks]
+        blocks = []
+        
+        # Para cada bloque, determinar si está fragmentado
+        # Un bloque está fragmentado si está libre y ha sido usado anteriormente
+        for block in self.blocks:
+            is_fragmented = block.is_free and block.was_used
+            blocks.append((block.start, block.size, block.is_free, block.process_id, is_fragmented))
+        
+        return blocks
+        
+    def defragment(self) -> None:
+        """Desfragmenta la memoria moviendo todos los bloques ocupados al inicio."""
+        # Separar bloques libres y ocupados
+        free_blocks = []
+        used_blocks = []
+        
+        for block in self.blocks:
+            if block.is_free:
+                # Al desfragmentar, marcamos todos los bloques libres como no usados (verde)
+                block.was_used = False
+                free_blocks.append(block)
+            else:
+                used_blocks.append(block)
+        
+        # Reconstruir la lista de bloques con los usados primero
+        self.blocks = used_blocks + free_blocks
+        
+        # Recalcular las direcciones de inicio
+        current_pos = 0
+        for block in self.blocks:
+            block.start = current_pos
+            current_pos += block.size
+            
+        # Fusionar bloques libres adyacentes
+        self._merge_adjacent_free_blocks()
     
     def get_memory_stats(self) -> dict:
         """Obtiene estadísticas del uso de memoria.

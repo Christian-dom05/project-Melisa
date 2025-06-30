@@ -153,6 +153,9 @@ class LoggerView(ttk.Frame):
         # Mostrar entradas filtradas
         for entry in entries:
             self.text_widget.insert(tk.END, str(entry) + "\n", entry.level.value)
+        
+        # Hacer scroll al final
+        self.text_widget.see(tk.END)
     
     def get_state(self) -> List[str]:
         """Obtiene el estado actual de la vista de logs.

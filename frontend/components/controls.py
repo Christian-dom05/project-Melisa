@@ -115,6 +115,15 @@ class Controls(ttk.Frame):
             command=self._terminate_process
         )
         self.terminate_button.pack(side=tk.LEFT, padx=5)
+        
+        # Botón para desfragmentar memoria
+        self.defrag_button = ttk.Button(
+            self.actions_frame,
+            text="Desfragmentar Memoria",
+            command=self._defragment_memory,
+            style='Accent.TButton'
+        )
+        self.defrag_button.pack(side=tk.LEFT, padx=5)
     
     def _setup_layout(self) -> None:
         """Configura la disposición de los widgets."""
@@ -241,6 +250,29 @@ class Controls(ttk.Frame):
                 self.scheduler.terminate_process(process)
                 self.logger.log(f"Proceso {pid} terminado con éxito")
             else:
-                self.logger.log(f"No se pudo encontrar el proceso {pid}", level=LogLevel.ERROR)
+                self.logger.log(f"No se pudo encontrar el proceso {pid}", level=LogLevel.ERROR) 
         except Exception as e:
             self.logger.log(f"Error al terminar el proceso: {str(e)}", level=LogLevel.ERROR)
+    
+    def _defragment_memory(self) -> None:
+        """Desfragmenta la memoria moviendo todos los bloques ocupados al inicio."""
+        from backend.logger import LogLevel
+        
+        try:
+            # Obtener el estado de fragmentación antes
+            stats_before = self.memory_manager.get_memory_stats()
+            
+            # Ejecutar la desfragmentación
+            self.memory_manager.defragment()
+            
+            # Obtener el estado después
+            stats_after = self.memory_manager.get_memory_stats()
+            
+            # Registrar el evento
+            if stats_before["fragmentation"] and not stats_after["fragmentation"]:
+                self.logger.log("Memoria desfragmentada exitosamente")
+            elif not stats_before["fragmentation"]:
+                self.logger.log("La memoria no estaba fragmentada")
+                
+        except Exception as e:
+            self.logger.log(f"Error al desfragmentar la memoria: {str(e)}", level=LogLevel.ERROR)

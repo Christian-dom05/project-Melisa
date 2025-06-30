@@ -101,11 +101,11 @@ class MemoryBar(ttk.Frame):
         # Leyenda
         self.legend_frame.pack(fill=tk.X, padx=5, pady=5)
     
-    def _draw_memory_blocks(self, blocks: List[Tuple[int, int, bool, int]]) -> None:
+    def _draw_memory_blocks(self, blocks: List[Tuple[int, int, bool, int, bool]]) -> None:
         """Dibuja los bloques de memoria en el canvas.
         
         Args:
-            blocks: Lista de tuplas (inicio, tamaño, libre, pid)
+            blocks: Lista de tuplas (inicio, tamaño, libre, pid, es_fragmentado)
         """
         self.canvas.delete("all")
         canvas_width = self.canvas.winfo_width()
@@ -117,12 +117,17 @@ class MemoryBar(ttk.Frame):
         total_memory = self.memory_manager.total_memory
         x_pos = 0
         
-        for start, size, is_free, pid in blocks:
+        for i, (start, size, is_free, pid, is_fragmented) in enumerate(blocks):
             # Calcular ancho proporcional del bloque
             width = (size / total_memory) * canvas_width
             
             # Determinar color según estado
-            color = self.COLORS["free" if is_free else "used"]
+            if is_fragmented:
+                color = self.COLORS["fragmented"]
+            elif is_free:
+                color = self.COLORS["free"]
+            else:
+                color = self.COLORS["used"]
             
             # Dibujar bloque
             self.canvas.create_rectangle(
@@ -136,13 +141,14 @@ class MemoryBar(ttk.Frame):
             if width > 50:
                 text = f"{size}MB"
                 if not is_free:
-                    text += f"\nPID={pid}"
+                    text += f"\nPID={pid if pid is not None else 'SYS'}"
                 
                 self.canvas.create_text(
                     x_pos + width/2,
                     self.canvas.winfo_height()/2,
                     text=text,
-                    font=("Consolas", 8)
+                    font=("Consolas", 8),
+                    fill="white" if not is_free else "black"
                 )
             
             x_pos += width

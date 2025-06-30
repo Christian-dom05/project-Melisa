@@ -96,8 +96,7 @@ Las contribuciones son bienvenidas. Por favor, abre un issue primero para discut
 
 ## 📧 Contacto
 
-Tu Nombre - [@tu_usuario](https://github.com/tu-usuario)
+Danny Marcelo Dávila Barrancos - [@mdavila2001](https://github.com/mdavila-2001)
+Alejandra Melissa Rocha Villegas - [@Alemel31](https://github.com/Alemel31)
 
 ---
-
-Hecho con ❤️ para la clase de Sistemas Operativos
